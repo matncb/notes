@@ -1,0 +1,233 @@
+# Plano de trabalho
+
+Este arquivo é a fonte única do plano de evolução do **Notes** (https://github.com/matncb/notes) e do seu andamento. Ele é escrito para a IA que executa o trabalho e fica em português por ser também o meio de acompanhamento do dono do projeto.
+
+**Como executar:** leia o arquivo inteiro, encontre em "Andamento" a primeira fase não concluída e execute-a até o fim. Ao terminar, atualize este arquivo.
+
+## Andamento
+
+| Fase | Situação | Observações |
+|---|---|---|
+| 0. APK Android de base compilando | Concluída com pendências | Compila com `make apk`; falta o teste em aparelho |
+| 1. Padrões e ferramentas de qualidade | Não iniciada | |
+| 2. Validação dos padrões | Não iniciada | |
+| 3. Auditoria do código atual | Não iniciada | |
+| 4. Windows e Linux | Não iniciada | |
+| 5. Samsung Notes | Não iniciada | |
+| 6. Aba de tutoriais | Não iniciada | |
+| 7. Sincronização com a nuvem | Não iniciada | |
+| 8. Verificação final e entrega | Não iniciada | |
+
+Situações possíveis: `Não iniciada`, `Em andamento`, `Concluída`, `Concluída com pendências` (descreva-as em "Pendências do dono").
+
+### Decisões tomadas
+
+| Data | Decisão | Motivo |
+|---|---|---|
+| 2026-12-22 | O executor escolhe a solução de nuvem, que deve ser gratuita | Pedido do dono |
+| 2026-12-22 | A documentação é atualizada em cada fase, não só no final | Evita que ela fique desatualizada e que o trabalho se acumule |
+| 2026-12-22 | A nuvem é a última funcionalidade, antes apenas da verificação final | Pedido do dono |
+| 2026-12-22 | O README é escrito para quem usa terminal mas não conhece Android, Flutter nem o projeto, e existe em inglês e português | Pedido do dono |
+
+### Pendências do dono
+
+Ações que só o dono pode fazer, com o passo a passo de cada uma.
+
+- **Fase 0:** instalar `dist/notes-release.apk` no tablet e no celular (veja o README) e conferir se o app abre, se a escrita com caneta funciona e se uma nota continua lá depois de fechar e reabrir o app.
+
+## Contexto
+
+Aplicativo de notas manuscritas em Flutter/Dart, hoje apenas para Android. É um fork de `ResendeGHF/notes`, que deriva do Saber (`saber-notes/saber`), e segue um caminho independente. O build roda em Docker (`make help`). Comece por `docs/ARQUITETURA.md` e `docs/COMPILACAO.md`.
+
+## Regras gerais
+
+Valem para todas as fases.
+
+### Autonomia
+
+- Execute cada fase do início ao fim sem pedir intervenção. Tome as decisões técnicas e registre as importantes em "Decisões tomadas".
+- Se algo depender do dono (criar conta, fornecer credencial, testar em aparelho físico), **não pare**: faça todo o resto, deixe a parte dependente pronta para ser ativada, simule o serviço externo nos testes e registre a ação em "Pendências do dono".
+- Agrupe as pendências e apresente-as uma única vez, no fim da fase.
+- Não contrate serviços pagos, não remova funcionalidades e não exponha dados do dono. Escolha sempre um caminho que evite isso.
+- Automatize toda tarefa repetitiva: ela deve rodar com um só comando ou sozinha.
+
+### Git
+
+- Trabalhe na branch `feature/quality-platforms-sync`, criada a partir da `main`. Faça commits locais pequenos e descritivos.
+- **O push é manual e feito pelo dono**, porque a chave SSH dele tem senha. Não tente fazer push durante a fase. No fim dela, entregue um único bloco de comandos pronto para copiar.
+- Nunca faça commit ou merge na `main` sem aprovação explícita do dono. Essa é a única aprovação obrigatória do plano.
+- O que depender de CI só roda depois do push. Valide localmente tudo o que for possível e registre o restante como "aguardando CI". No início da fase seguinte, confira os resultados e corrija as falhas antes de prosseguir.
+
+### Idioma
+
+- Em inglês, seguindo convenções internacionais: código, nomes, comentários, commits, skills, padrões, README e documentação. As exceções são este plano e o `README.pt-BR.md`.
+- A interface, incluindo os tutoriais, deve existir em inglês e em português do Brasil, pelo sistema de tradução de `lib/i18n/`.
+- Fale com o dono em português, em linguagem simples.
+
+### Documentação
+
+- Atualize a documentação **na mesma fase e, de preferência, no mesmo commit** da mudança que a afeta.
+- O README é para quem está à vontade com computador e terminal, mas não conhece Android, Flutter nem este projeto, como um desenvolvedor de outra área ou um estudante. Seja claro e conciso; detalhes ficam em `docs/`.
+- Mantenha o README em inglês (`README.md`) e em português (`README.pt-BR.md`), com o mesmo conteúdo e um link entre eles.
+- Todo comando ou recurso novo deve ser explicado nos dois.
+- Nenhuma fase termina com README, documentação, instruções para IA ou este plano desatualizados.
+
+### Segurança dos dados
+
+- Nenhuma mudança pode apagar, corromper ou tornar ilegíveis notas existentes. Mudanças de formato exigem migração testada.
+- Nunca coloque chaves, senhas ou tokens no repositório.
+
+### Honestidade
+
+- Só afirme que algo funciona depois de testar. Informe o que foi testado, como e com qual resultado.
+- Se algo não puder ser testado no ambiente, diga isso e escreva um roteiro de teste manual.
+- Não desative, remova ou enfraqueça testes e regras para fazê-los passar.
+
+### Encerramento de cada fase
+
+Uma fase só termina quando todos os itens forem cumpridos:
+
+1. Os critérios de "Pronto quando" da fase foram atendidos.
+2. As verificações, os testes e a compilação das plataformas já suportadas passam.
+3. A documentação foi atualizada.
+4. "Andamento", "Decisões tomadas" e "Pendências do dono" foram atualizados neste arquivo.
+5. Tudo está em commits locais.
+6. O dono recebeu um resumo curto, as pendências dele e o comando de push.
+
+## Fase 1: Padrões e ferramentas de qualidade
+
+**Objetivo:** permitir que qualquer IA trabalhe neste projeto produzindo código e documentação consistentes e com o mínimo de erros.
+
+1. Leia o projeto e entenda sua arquitetura.
+2. Liste tudo o que um projeto bem estruturado para desenvolvimento com IA deve ter. Compare com o que existe e implemente o que falta.
+3. Inclua, no mínimo:
+   - **Instruções para IA:** arquivo principal (como `CLAUDE.md`) com arquitetura, comandos, regras e restrições.
+   - **Skills:** uma para cada tarefa recorrente, como criar funcionalidade, corrigir bug, testar interface, revisar código, documentar e gerar versão.
+   - **Integrações MCP:** avalie ferramentas úteis e gratuitas, incluindo o SonarQube. Confirme se cada uma suporta Dart/Flutter, configure as que agregarem valor, de preferência em Docker, e documente a instalação. Justifique as descartadas.
+   - **Padrões de código:** estilo, nomenclatura, organização, tratamento de erros e regras de lint.
+   - **Padrões de documentação:** estrutura, formato, conteúdo obrigatório e quando atualizar.
+   - **Protocolo de testes:** unitários, de widget, de integração, de regressão visual e de desempenho, com o que cada mudança precisa testar.
+   - **Verificações automáticas:** formatação, análise estática, testes e compilação, com um só comando local e também em CI.
+4. Crie um protocolo específico para **erros de interface**, que detecte:
+   - botões que não respondem ou executam a ação errada;
+   - elementos fora do lugar, cortados, sobrepostos ou inacessíveis;
+   - problemas em celular, tablet e computador, em retrato e paisagem, nos temas claro e escuro, com fonte ampliada e nos dois idiomas.
+5. Registre a **regra permanente do README** nas instruções para IA (`CLAUDE.md`), nos padrões de documentação e na skill de documentação. Ela vale para todo trabalho futuro, mesmo depois deste plano:
+   - **Quando atualizar:** sempre que uma mudança afetar o que o README descreve, como funcionalidades, comandos, requisitos, instalação, plataformas ou erros comuns. A atualização faz parte da própria mudança, que não está concluída sem ela.
+   - **Para quem escrever:** uma pessoa à vontade com computador e terminal, mas que não conhece Android, Flutter nem este projeto. Explique em uma frase os conceitos específicos dessas áreas (como a chave de assinatura), para que serve cada comando e quando ele importa. Não explique o básico de terminal, git ou instalação de programas; aponte para a documentação oficial. Seja conciso.
+   - **Como conferir:** inclua a pergunta "o README precisa mudar?" na lista de revisão de toda mudança e no modelo de pull request. Automatize o que for possível, como falhar se um comando do `Makefile` não estiver no README, se houver links quebrados ou se as versões em inglês e português tiverem seções diferentes.
+   - **Como validar:** siga os passos do README exatamente como escritos, sem usar conhecimento que não esteja nele.
+6. Renomeie o README atual para `README.pt-BR.md`, crie a versão em inglês em `README.md` e traduza para o inglês o restante da documentação em português, exceto este plano.
+
+**Pronto quando:** todos os itens existirem no repositório, estiverem documentados e as verificações rodarem com um só comando. A regra do README deve estar nos três lugares indicados e ter verificação automática.
+
+## Fase 2: Validação dos padrões
+
+**Objetivo:** provar que as instruções da Fase 1 funcionam na prática.
+
+1. Revise tudo em busca de contradições, ambiguidades, lacunas e comandos que não funcionam.
+2. Execute todos os comandos documentados.
+3. Usando somente as instruções registradas, realize pelo menos uma tarefa pequena de código, uma de interface e uma de documentação. Se possível, use um agente sem o contexto da conversa.
+4. Introduza erros de propósito, como um botão sem ação, um elemento sobreposto e um comando novo ausente do README, e confirme que as verificações os detectam. Depois, desfaça-os.
+5. Corrija as instruções e repita até não encontrar novos problemas.
+
+**Pronto quando:** as tarefas de teste cumprirem os padrões sem orientação extra e os erros propositais forem detectados.
+
+## Fase 3: Auditoria do código atual
+
+**Objetivo:** adequar o código existente aos padrões e corrigir seus erros.
+
+1. Registre o estado inicial: compilação, testes, análise estática e problemas conhecidos.
+2. Procure bugs, imprecisões, falhas de segurança, riscos de perda de dados, problemas de desempenho e defeitos de interface em todo o código.
+3. Registre cada problema com local, gravidade e situação.
+4. Corrija por ordem de gravidade. Cada bug corrigido deve ganhar um teste que o reproduza, sempre que viável.
+5. Adeque o código aos padrões sem alterar o comportamento. Antes de refatorar uma parte sem testes, crie-os. Separe refatorações e correções em commits diferentes.
+
+**Pronto quando:** as verificações passarem e todos os problemas encontrados estiverem corrigidos ou registrados com justificativa.
+
+## Fase 4: Windows e Linux
+
+**Objetivo:** o mesmo aplicativo deve funcionar em Android, Windows e Linux.
+
+1. Identifique o que depende do Android: código nativo, plugins, permissões, caminhos de arquivos e gestos.
+2. Adicione as duas plataformas. Onde um recurso não existir, implemente uma alternativa. Se for impossível, faça o aplicativo informar isso claramente, sem falhar.
+3. Adapte a interface para mouse, teclado, atalhos, caneta e janelas redimensionáveis.
+4. Garanta que uma nota criada em uma plataforma abra corretamente nas outras.
+5. Automatize a compilação e a geração dos instaláveis. O Linux deve usar o Docker existente. O Windows precisa ser compilado em Windows: use CI gratuita, como o GitHub Actions, ou alternativa equivalente.
+
+**Pronto quando:** Android e Linux compilarem e passarem nos testes localmente, a compilação do Windows estiver automatizada (confirmada após o push) e houver uma tabela documentada dos recursos de cada plataforma.
+
+## Fase 5: Samsung Notes
+
+**Objetivo:** facilitar a migração do Samsung Notes para este aplicativo e, se possível, usar os dois de forma sincronizada.
+
+O aplicativo já importa arquivos `.sdocx` (veja `lib/data/samsung_notes/`).
+
+1. Avalie o que a importação atual preserva e perde: traços, cores, texto, imagens, PDFs, áudio, pastas e datas.
+2. Crie um assistente de migração simples que importe muitas notas de uma vez, mostre o progresso, evite duplicatas e apresente um relatório final do que foi ou não convertido. Nunca altere os arquivos originais.
+3. Investigue se a sincronização entre os dois aplicativos é tecnicamente possível, em uma ou nas duas direções.
+   - Se for, implemente a opção mais segura.
+   - Se não for, explique o motivo com evidências e implemente a melhor alternativa, como importar automaticamente os arquivos novos ou alterados de uma pasta.
+
+**Pronto quando:** for possível migrar várias notas em poucos toques, com um relatório claro, e a viabilidade da sincronização estiver documentada.
+
+## Fase 6: Aba de tutoriais
+
+**Objetivo:** permitir que qualquer pessoa, mesmo sem experiência, aprenda a usar todo o aplicativo de forma simples e rápida.
+
+1. Faça um inventário de **todas** as funcionalidades a partir do código, incluindo as criadas nas fases anteriores.
+2. Crie uma aba de tutoriais dentro do aplicativo, com:
+   - um tutorial claro e detalhado por funcionalidade: para que serve, como acessar, passo a passo e dicas;
+   - imagens, animações ou demonstrações interativas quando ajudarem;
+   - organização por categorias, busca e um guia de primeiros passos;
+   - visual bonito, consistente com o aplicativo e adaptado a celular, tablet e computador;
+   - funcionamento offline.
+3. Crie uma verificação automática que compare o inventário com os tutoriais e falhe se alguma funcionalidade ficar sem tutorial.
+4. Siga cada tutorial no aplicativo em execução e confirme que os passos estão corretos.
+
+**Pronto quando:** 100% das funcionalidades do inventário tiverem tutorial verificado, nos dois idiomas.
+
+## Fase 7: Sincronização com a nuvem
+
+**Objetivo:** se o tablet quebrar, for perdido ou roubado, o dono deve conseguir recuperar as notas em outro aparelho.
+
+1. Estude como o Saber original sincroniza e o que ainda resta disso neste código.
+2. Compare as soluções **gratuitas** e escolha a melhor sem consultar o dono. Verifique na documentação oficial, na data da execução, preço, espaço e limites. Critérios, em ordem:
+   1. segurança contra perda de dados;
+   2. gratuidade permanente, sem cartão e sem período de teste;
+   3. pouca configuração para o usuário;
+   4. espaço suficiente para notas com PDFs e imagens;
+   5. funcionamento em Android, Windows e Linux;
+   6. privacidade e independência de um único fornecedor.
+3. Registre a comparação e o motivo da escolha. Isole o provedor atrás de uma interface, para que possa ser trocado.
+4. A solução deve:
+   - sincronizar automaticamente em segundo plano, sem travar a escrita;
+   - funcionar offline e enviar as alterações quando houver conexão;
+   - preservar as duas versões em caso de conflito, sem sobrescrever em silêncio;
+   - manter histórico ou lixeira, para que uma exclusão ou um arquivo corrompido não elimine a única cópia;
+   - verificar a integridade dos arquivos e retomar envios interrompidos;
+   - proteger os dados, inclusive os do cofre criptografado;
+   - mostrar com clareza a última sincronização, o que está pendente e os erros;
+   - avisar antes que o espaço gratuito acabe;
+   - restaurar tudo em um aparelho novo com poucos passos.
+5. Teste, contra um servidor simulado ou local em Docker, queda de conexão, fechamento durante o envio, conflito entre aparelhos, falta de espaço, credencial expirada e restauração completa.
+6. Documente os limites da proteção, como alterações offline ainda não enviadas, e o que acontece se a senha do cofre for esquecida.
+7. Se for preciso criar conta ou credencial, registre o passo a passo em "Pendências do dono".
+
+8. Crie os tutoriais da sincronização na aba feita na Fase 6, inclusive como restaurar as notas em um aparelho novo.
+
+**Pronto quando:** os tutoriais existirem e um teste de ponta a ponta apagar os dados locais, restaurar tudo do servidor de teste e confirmar que as notas são idênticas. O teste com a conta real entra nas pendências.
+
+## Fase 8: Verificação final e entrega
+
+1. Revise o README e toda a documentação em busca de falhas e inconsistências entre as fases.
+2. Execute todas as verificações e os testes a partir de um clone limpo do repositório.
+3. Compile as versões de Android, Windows e Linux.
+4. Aplique o protocolo de interface da Fase 1 a todas as telas: cada botão, menu, diálogo e gesto deve funcionar e estar no lugar correto.
+5. Entregue ao dono:
+   - um resumo do que mudou em cada fase;
+   - os resultados dos testes e das compilações;
+   - as limitações e pendências conhecidas;
+   - onde baixar cada versão e um roteiro curto de teste;
+   - o comando de push e o link para abrir o pull request para a `main`.
+6. **Pare e aguarde a aprovação do dono.** Só faça o merge na `main` depois que ele aprovar explicitamente.
