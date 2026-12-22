@@ -8,7 +8,7 @@ Este arquivo é a fonte única do plano de evolução do **Notes** (https://gith
 
 | Fase | Situação | Observações |
 |---|---|---|
-| 0. APK Android de base compilando | Concluída com pendências | Compila com `make apk`; falta o teste em aparelho |
+| 0. APK Android de base compilando | Concluída | Compila com `make apk`; o dono testou e funciona normalmente |
 | 1. Padrões e ferramentas de qualidade | Não iniciada | |
 | 2. Validação dos padrões | Não iniciada | |
 | 3. Auditoria do código atual | Não iniciada | |
@@ -27,17 +27,32 @@ Situações possíveis: `Não iniciada`, `Em andamento`, `Concluída`, `Concluí
 | 2026-12-22 | O executor escolhe a solução de nuvem, que deve ser gratuita | Pedido do dono |
 | 2026-12-22 | A documentação é atualizada em cada fase, não só no final | Evita que ela fique desatualizada e que o trabalho se acumule |
 | 2026-12-22 | A nuvem é a última funcionalidade, antes apenas da verificação final | Pedido do dono |
+| 2026-12-22 | O padrão de código é o que a maioria do código já segue; só se altera o que destoa | Pedido do dono; evita reescrever 158 mil linhas |
+| 2026-12-22 | O app pode ser desinstalado e reinstalado; não é preciso migrar dados do dono | Ele ainda não tem notas reais no app |
 | 2026-12-22 | O README é escrito para quem usa terminal mas não conhece Android, Flutter nem o projeto, e existe em inglês e português | Pedido do dono |
 
 ### Pendências do dono
 
-Ações que só o dono pode fazer, com o passo a passo de cada uma.
-
-- **Fase 0:** instalar `dist/notes-release.apk` no tablet e no celular (veja o README) e conferir se o app abre, se a escrita com caneta funciona e se uma nota continua lá depois de fechar e reabrir o app.
+Ações que só o dono pode fazer, com o passo a passo de cada uma. Nenhuma até agora.
 
 ## Contexto
 
 Aplicativo de notas manuscritas em Flutter/Dart, hoje apenas para Android. É um fork de `ResendeGHF/notes`, que deriva do Saber (`saber-notes/saber`), e segue um caminho independente. O build roda em Docker (`make help`). Comece por `docs/ARQUITETURA.md` e `docs/COMPILACAO.md`.
+
+### Estado inicial medido em 2026-12-22
+
+Use estes números como ponto de partida e atualize-os ao fim de cada fase. Nenhum deles pode piorar.
+
+| Medida | Valor | O que significa |
+|---|---|---|
+| Teste do dono em aparelho | App funciona normalmente | É o comportamento a preservar |
+| Análise estática | 0 erros em `lib/` e `test/`; no repositório todo, 28 erros, 128 avisos e 3413 informações | Os erros estão em pacotes embutidos que o app não usa |
+| Testes | 93 arquivos, cerca de 640 casos | Só cerca de 45 são de widget; nenhum é visual ou de ponta a ponta |
+| Testes que já falham | 33 (628 passam), em 15 arquivos; 29 em `test/components/canvas/` | Falham sem nenhuma mudança no código do app. Causa não investigada: pode ser teste desatualizado ou bug no desenho |
+| Ações na interface (`onPressed`, `onTap` etc.) | Cerca de 690 | Quase nenhuma tem teste: é a maior lacuna |
+| `catch` vazio em `lib/` | 194 | Falhas silenciosas; 35 em `file_manager.dart` e 23 em `vault_adapter.dart`, que gravam as notas |
+| Textos fixos na interface | Cerca de 160 | Não passam pelo sistema de tradução |
+| CI | Não existe | |
 
 ## Regras gerais
 
@@ -74,8 +89,10 @@ Valem para todas as fases.
 
 ### Segurança dos dados
 
-- Nenhuma mudança pode apagar, corromper ou tornar ilegíveis notas existentes. Mudanças de formato exigem migração testada.
+- O dono ainda não tem notas reais no app, então por enquanto ele pode ser reinstalado. Quando ele avisar que começou a usá-lo de verdade, registre a data em "Decisões tomadas"; a partir daí, nenhuma mudança pode tornar notas antigas ilegíveis.
 - Nunca coloque chaves, senhas ou tokens no repositório.
+- Mudança no formato das notas só com necessidade real. Um teste automático cria, salva e reabre notas com todos os tipos de conteúdo e confirma que nada se perdeu.
+- A gravação de uma nota deve resistir a fechamento forçado, falta de bateria e disco cheio: ou fica a versão nova completa, ou a anterior intacta.
 
 ### Honestidade
 
@@ -83,16 +100,31 @@ Valem para todas as fases.
 - Se algo não puder ser testado no ambiente, diga isso e escreva um roteiro de teste manual.
 - Não desative, remova ou enfraqueça testes e regras para fazê-los passar.
 
+### Prevenção de bugs
+
+- **Mudanças pequenas:** um assunto por commit. Todo commit precisa compilar e passar nas verificações. Se algo quebrar, corrija ou reverta antes de continuar; nunca empilhe mudanças sobre uma base quebrada.
+- **Teste antes de mexer:** se a parte a alterar não tem teste, primeiro registre o comportamento atual em um teste e só depois altere.
+- **Bug primeiro vira teste:** escreva um teste que falha por causa do bug, corrija e confirme que ele passa.
+- **Sem reescritas:** não reescreva módulos que funcionam. Divida arquivos grandes, como `editor.dart`, só quando for necessário para uma correção ou funcionalidade, e aos poucos.
+- **Dependências:** não atualize pacotes, Flutter ou ferramentas em massa. Atualize um por vez, com motivo registrado e todos os testes passando.
+- **Falhas visíveis:** é proibido criar `catch` vazio. Todo erro é tratado, registrado no log ou mostrado ao usuário. Falha ao salvar uma nota sempre avisa o usuário.
+- **Revisão independente:** antes de encerrar uma fase, um agente sem o contexto da implementação revisa todas as mudanças dela, procurando bugs, regressões e perda de dados. Corrija o que ele confirmar.
+- **Só o necessário:** antes de criar arquivo, ferramenta, regra ou abstração, confirme que ela evita um problema real deste projeto. Prefira usar o que já existe.
+- **Limite de tentativas:** após três tentativas fracassadas de resolver o mesmo problema, reverta para o último estado bom, registre o que foi tentado e siga com o que não depende dele.
+- **Pontos de retorno:** ao fim de cada fase, crie a tag local `phase-N-done`.
+- **Celular e tablet reais:** o que só um aparelho físico mostra (sensação e atraso da caneta, rejeição da palma, desempenho) vira um roteiro de teste de até 10 minutos para o dono em cada fase. Não bloqueie o trabalho por ele, mas corrija os problemas relatados antes de iniciar outra fase.
+
 ### Encerramento de cada fase
 
 Uma fase só termina quando todos os itens forem cumpridos:
 
 1. Os critérios de "Pronto quando" da fase foram atendidos.
-2. As verificações, os testes e a compilação das plataformas já suportadas passam.
-3. A documentação foi atualizada.
-4. "Andamento", "Decisões tomadas" e "Pendências do dono" foram atualizados neste arquivo.
-5. Tudo está em commits locais.
-6. O dono recebeu um resumo curto, as pendências dele e o comando de push.
+2. As verificações, os testes e a compilação das plataformas já suportadas passam, e nenhuma medida do estado inicial piorou.
+3. A revisão independente foi feita, e os problemas confirmados foram corrigidos.
+4. A documentação foi atualizada.
+5. "Andamento", "Decisões tomadas" e "Pendências do dono" foram atualizados neste arquivo.
+6. Tudo está em commits locais, com a tag da fase.
+7. O dono recebeu um resumo curto, o roteiro de teste em aparelho, as pendências dele e o comando de push.
 
 ## Fase 1: Padrões e ferramentas de qualidade
 
@@ -102,9 +134,9 @@ Uma fase só termina quando todos os itens forem cumpridos:
 2. Liste tudo o que um projeto bem estruturado para desenvolvimento com IA deve ter. Compare com o que existe e implemente o que falta.
 3. Inclua, no mínimo:
    - **Instruções para IA:** arquivo principal (como `CLAUDE.md`) com arquitetura, comandos, regras e restrições.
-   - **Skills:** uma para cada tarefa recorrente, como criar funcionalidade, corrigir bug, testar interface, revisar código, documentar e gerar versão.
-   - **Integrações MCP:** avalie ferramentas úteis e gratuitas, incluindo o SonarQube. Confirme se cada uma suporta Dart/Flutter, configure as que agregarem valor, de preferência em Docker, e documente a instalação. Justifique as descartadas.
-   - **Padrões de código:** estilo, nomenclatura, organização, tratamento de erros e regras de lint.
+   - **Skills:** poucas e curtas, só para tarefas recorrentes que tenham passos próprios deste projeto, como corrigir bug, testar interface, documentar e gerar versão. Não crie uma skill que apenas repita o `CLAUDE.md` ou algo que a IA já faz bem.
+   - **Integrações MCP:** avalie ferramentas úteis e gratuitas, incluindo o SonarQube. Confirme se cada uma suporta Dart/Flutter, configure só as que fizerem algo que a análise estática e os testes não fazem, de preferência em Docker. Justifique cada descarte em uma linha.
+   - **Padrões de código:** descreva o que já existe, seguindo "Como definir o padrão de código", abaixo. Não invente um padrão novo.
    - **Padrões de documentação:** estrutura, formato, conteúdo obrigatório e quando atualizar.
    - **Protocolo de testes:** unitários, de widget, de integração, de regressão visual e de desempenho, com o que cada mudança precisa testar.
    - **Verificações automáticas:** formatação, análise estática, testes e compilação, com um só comando local e também em CI.
@@ -112,14 +144,44 @@ Uma fase só termina quando todos os itens forem cumpridos:
    - botões que não respondem ou executam a ação errada;
    - elementos fora do lugar, cortados, sobrepostos ou inacessíveis;
    - problemas em celular, tablet e computador, em retrato e paisagem, nos temas claro e escuro, com fonte ampliada e nos dois idiomas.
-5. Registre a **regra permanente do README** nas instruções para IA (`CLAUDE.md`), nos padrões de documentação e na skill de documentação. Ela vale para todo trabalho futuro, mesmo depois deste plano:
+5. Monte o **ambiente que abre e usa o aplicativo de verdade**, sem intervenção humana e com um só comando em Docker:
+   - prefira um emulador Android; esta máquina tem `/dev/kvm`. Ele precisa de uma compilação x86-64, porque hoje o app só inclui ARM. Se não for viável, use o app para Linux com tela virtual (`xvfb`), antecipando da Fase 4 apenas o necessário;
+   - percorra todas as telas em celular e tablet. As demais configurações do item 4 são testadas em combinações representativas, não em todas as possíveis;
+   - acione os controles e verifique o **resultado** da ação, não só a ausência de erro. Comece pelo editor, pelos arquivos e pelo cofre;
+   - capture imagens das telas para comparação automática e **olhe as imagens**, pois um elemento feio ou fora do lugar pode não gerar erro;
+   - simule traços de caneta e toque: escrever, apagar, desfazer, selecionar, dar zoom, salvar, fechar e reabrir;
+   - gere um inventário de telas e controles com o que já tem teste. Controle novo ou alterado precisa de teste; os antigos são cobertos aos poucos, até a Fase 8.
+6. Crie testes de proteção para o que já funciona, antes de qualquer correção: criar, salvar, reabrir, importar, exportar, cofre e backup. Registre também o desempenho atual do desenho e da abertura de notas grandes.
+7. Registre a **regra permanente do README** nas instruções para IA (`CLAUDE.md`), nos padrões de documentação e na skill de documentação. Ela vale para todo trabalho futuro, mesmo depois deste plano:
    - **Quando atualizar:** sempre que uma mudança afetar o que o README descreve, como funcionalidades, comandos, requisitos, instalação, plataformas ou erros comuns. A atualização faz parte da própria mudança, que não está concluída sem ela.
    - **Para quem escrever:** uma pessoa à vontade com computador e terminal, mas que não conhece Android, Flutter nem este projeto. Explique em uma frase os conceitos específicos dessas áreas (como a chave de assinatura), para que serve cada comando e quando ele importa. Não explique o básico de terminal, git ou instalação de programas; aponte para a documentação oficial. Seja conciso.
    - **Como conferir:** inclua a pergunta "o README precisa mudar?" na lista de revisão de toda mudança e no modelo de pull request. Automatize o que for possível, como falhar se um comando do `Makefile` não estiver no README, se houver links quebrados ou se as versões em inglês e português tiverem seções diferentes.
    - **Como validar:** siga os passos do README exatamente como escritos, sem usar conhecimento que não esteja nele.
-6. Renomeie o README atual para `README.pt-BR.md`, crie a versão em inglês em `README.md` e traduza para o inglês o restante da documentação em português, exceto este plano.
+8. Renomeie o README atual para `README.pt-BR.md`, crie a versão em inglês em `README.md` e traduza para o inglês o restante da documentação em português, exceto este plano.
 
-**Pronto quando:** todos os itens existirem no repositório, estiverem documentados e as verificações rodarem com um só comando. A regra do README deve estar nos três lugares indicados e ter verificação automática.
+### Como definir o padrão de código
+
+1. Meça como o código de `lib/` faz hoje: nomes, imports, organização, estado, erros, logs, comentários e testes.
+2. O que a **maioria** faz é o padrão. Documente-o com exemplos reais do projeto.
+3. Só o que destoa da maioria será alterado, na Fase 3.
+4. Se uma regra do `analysis_options.yaml` contraria a maioria do código, mude a regra, não o código.
+5. A maioria não vale quando a prática causa bugs, como o `catch` vazio. Nesse caso, defina a prática correta e registre o motivo.
+6. Sem maioria clara, escolha a opção que exige menos mudanças.
+
+Medições de 2026-12-22 em `lib/`, como ponto de partida:
+
+| Aspecto | O que o código faz hoje | Padrão |
+|---|---|---|
+| Imports internos | 1039 com `package:saber/`, 6 relativos | `package:` |
+| Texto entre aspas | Cerca de 98% com aspas simples | Aspas simples |
+| Nomes de arquivos | Todos em `snake_case`, menos 5 | `snake_case` |
+| Estado | `StatefulWidget`, `ValueNotifier` e `stows`; nenhuma biblioteca de estado | Manter; não introduzir biblioteca |
+| Logs | 60 `Logger`, 14 `print` | `Logger` |
+| Licença no topo do arquivo | 285 de 289 com SPDX | SPDX em todos |
+| Formatação | `dart format` alteraria 263 de 387 arquivos | Não formatar tudo de uma vez: formate só os arquivos alterados, em commit separado |
+| `omit_obvious_property_types` e `unnecessary_breaks` | 685 e 267 ocorrências contrárias às regras | Meça os dois estilos e desligue a regra se a maioria a contrariar |
+
+**Pronto quando:** todos os itens existirem no repositório, estiverem documentados, o aplicativo for aberto e usado automaticamente, e as verificações rodarem com um só comando. A regra do README deve estar nos três lugares indicados e ter verificação automática.
 
 ## Fase 2: Validação dos padrões
 
@@ -128,7 +190,7 @@ Uma fase só termina quando todos os itens forem cumpridos:
 1. Revise tudo em busca de contradições, ambiguidades, lacunas e comandos que não funcionam.
 2. Execute todos os comandos documentados.
 3. Usando somente as instruções registradas, realize pelo menos uma tarefa pequena de código, uma de interface e uma de documentação. Se possível, use um agente sem o contexto da conversa.
-4. Introduza erros de propósito, como um botão sem ação, um elemento sobreposto e um comando novo ausente do README, e confirme que as verificações os detectam. Depois, desfaça-os.
+4. Introduza erros de propósito, como um botão sem ação, um elemento sobreposto, uma nota salva pela metade, um erro silencioso e um comando novo ausente do README, e confirme que as verificações os detectam. Depois, desfaça-os.
 5. Corrija as instruções e repita até não encontrar novos problemas.
 
 **Pronto quando:** as tarefas de teste cumprirem os padrões sem orientação extra e os erros propositais forem detectados.
@@ -137,11 +199,17 @@ Uma fase só termina quando todos os itens forem cumpridos:
 
 **Objetivo:** adequar o código existente aos padrões e corrigir seus erros.
 
-1. Registre o estado inicial: compilação, testes, análise estática e problemas conhecidos.
-2. Procure bugs, imprecisões, falhas de segurança, riscos de perda de dados, problemas de desempenho e defeitos de interface em todo o código.
-3. Registre cada problema com local, gravidade e situação.
-4. Corrija por ordem de gravidade. Cada bug corrigido deve ganhar um teste que o reproduza, sempre que viável.
-5. Adeque o código aos padrões sem alterar o comportamento. Antes de refatorar uma parte sem testes, crie-os. Separe refatorações e correções em commits diferentes.
+1. Registre o estado inicial: compilação, testes, análise estática e problemas conhecidos. Para cada teste que já falhava, descubra se o errado é o teste ou o app, usando o comportamento no app como referência, e corrija o que estiver errado. Até lá, as verificações aceitam só essas falhas conhecidas, listadas pelo nome, e nenhuma nova.
+2. Comece pelo que pode causar perda de notas: `file_manager.dart`, `vault_adapter.dart`, backup e salvamento do editor. Analise ali cada `catch` vazio.
+3. Procure bugs, imprecisões, falhas de segurança, riscos de perda de dados, problemas de desempenho e defeitos de interface em todo o código.
+4. Registre cada problema com local, gravidade, situação e como reproduzir. Confirme que é real antes de corrigir: suspeita sem reprodução ou prova no código não justifica mudança.
+5. Corrija por ordem de gravidade. Cada bug corrigido deve ganhar um teste que o reproduza, sempre que viável.
+6. Adeque o código aos padrões sem alterar o comportamento, em etapas separadas:
+   1. o que destoa do padrão da maioria, com correções automáticas quando forem seguras, uma regra por commit;
+   2. avisos da análise estática;
+   3. textos fixos para o sistema de tradução;
+   4. mudanças de estrutura, só onde houver testes e benefício claro. O restante fica registrado como dívida técnica, com a regra de adequar cada parte quando ela for alterada.
+7. Separe refatorações e correções em commits diferentes.
 
 **Pronto quando:** as verificações passarem e todos os problemas encontrados estiverem corrigidos ou registrados com justificativa.
 
@@ -150,7 +218,7 @@ Uma fase só termina quando todos os itens forem cumpridos:
 **Objetivo:** o mesmo aplicativo deve funcionar em Android, Windows e Linux.
 
 1. Identifique o que depende do Android: código nativo, plugins, permissões, caminhos de arquivos e gestos.
-2. Adicione as duas plataformas. Onde um recurso não existir, implemente uma alternativa. Se for impossível, faça o aplicativo informar isso claramente, sem falhar.
+2. Adicione as duas plataformas sem alterar o comportamento no Android: rode os testes do Android a cada etapa. Onde um recurso não existir, implemente uma alternativa. Se for impossível, faça o aplicativo informar isso claramente, sem falhar.
 3. Adapte a interface para mouse, teclado, atalhos, caneta e janelas redimensionáveis.
 4. Garanta que uma nota criada em uma plataforma abra corretamente nas outras.
 5. Automatize a compilação e a geração dos instaláveis. O Linux deve usar o Docker existente. O Windows precisa ser compilado em Windows: use CI gratuita, como o GitHub Actions, ou alternativa equivalente.
@@ -183,7 +251,7 @@ O aplicativo já importa arquivos `.sdocx` (veja `lib/data/samsung_notes/`).
    - visual bonito, consistente com o aplicativo e adaptado a celular, tablet e computador;
    - funcionamento offline.
 3. Crie uma verificação automática que compare o inventário com os tutoriais e falhe se alguma funcionalidade ficar sem tutorial.
-4. Siga cada tutorial no aplicativo em execução e confirme que os passos estão corretos.
+4. Execute os passos de cada tutorial no aplicativo real, pelo ambiente da Fase 1, e corrija o que não corresponder.
 
 **Pronto quando:** 100% das funcionalidades do inventário tiverem tutorial verificado, nos dois idiomas.
 
@@ -209,6 +277,8 @@ O aplicativo já importa arquivos `.sdocx` (veja `lib/data/samsung_notes/`).
    - proteger os dados, inclusive os do cofre criptografado;
    - mostrar com clareza a última sincronização, o que está pendente e os erros;
    - avisar antes que o espaço gratuito acabe;
+   - nunca propagar uma perda: se o aparelho estiver vazio, corrompido ou com muitas exclusões repentinas, parar e perguntar antes de alterar a nuvem;
+   - vir desligada por padrão e fazer uma cópia local de segurança antes da primeira sincronização;
    - restaurar tudo em um aparelho novo com poucos passos.
 5. Teste, contra um servidor simulado ou local em Docker, queda de conexão, fechamento durante o envio, conflito entre aparelhos, falta de espaço, credencial expirada e restauração completa.
 6. Documente os limites da proteção, como alterações offline ainda não enviadas, e o que acontece se a senha do cofre for esquecida.
@@ -222,7 +292,7 @@ O aplicativo já importa arquivos `.sdocx` (veja `lib/data/samsung_notes/`).
 
 1. Revise o README e toda a documentação em busca de falhas e inconsistências entre as fases.
 2. Execute todas as verificações e os testes a partir de um clone limpo do repositório.
-3. Compile as versões de Android, Windows e Linux.
+3. Compile as versões de Android, Windows e Linux. No Android, teste a instalação limpa e a atualização por cima da fase anterior.
 4. Aplique o protocolo de interface da Fase 1 a todas as telas: cada botão, menu, diálogo e gesto deve funcionar e estar no lugar correto.
 5. Entregue ao dono:
    - um resumo do que mudou em cada fase;
