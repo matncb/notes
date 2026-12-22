@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Sem make: HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose run --rm builder apk
+name: notes
+services:
+  builder:
+    image: notes-builder
+    build:
+      context: docker
+      args:
+        HOST_UID: ${HOST_UID:-1000}
+        HOST_GID: ${HOST_GID:-1000}
+    init: true
+    environment:
+      DEVICE: ${DEVICE:-}
+      CODE: ${CODE:-}
+      GRADLE_HEAP_MB: ${GRADLE_HEAP_MB:-}
+      GRADLE_WORKERS: ${GRADLE_WORKERS:-}
+    volumes:
+      - .:/work
+      # Cache do Gradle e do pub, e a identidade adb pareada com os aparelhos.
+      - home:/home/builder
+volumes:
+  home:

@@ -6,6 +6,8 @@ This folder describes **architecture and algorithms** for the heaviest and most 
 
 | Document | Topics |
 |----------|--------|
+| [COMPILACAO.md](COMPILACAO.md) | Build em Docker, instalação, assinatura (pt-BR) |
+| [ARQUITETURA.md](ARQUITETURA.md) | Visão geral do projeto (pt-BR) |
 | [canvas-inner-preview-painter.md](canvas-inner-preview-painter.md) | `InnerCanvas`, `CanvasPreview`, `CanvasPainter`, spatial indexing, GPU batching, repaint strategy |
 | [canvas-stroke-and-shape.md](canvas-stroke-and-shape.md) | `_stroke.dart` (`Stroke`), mesh generation, `stroke_geometry`, splines, `QuadTree` / `SpatialGrid`, `ShapeStroke` |
 | [file-manager.md](file-manager.md) | `FileManager`: vault vs plain disk, paths, backups, exports, directory watching |

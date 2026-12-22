@@ -57,3 +57,6 @@ sentry-wizard
 
 # Test outputs
 coverage/
+
+# APKs gerados por "make apk"
+/dist/
