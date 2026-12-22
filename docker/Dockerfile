@@ -50,13 +50,67 @@ RUN curl -fsSL -o /tmp/tools.zip \
  && sdkmanager --install platform-tools "platforms;$ANDROID_PLATFORM" \
       "build-tools;$BUILD_TOOLS" "ndk;$NDK_VERSION" "cmake;$CMAKE_VERSION" >/dev/null
 
-RUN curl -fsSL -o /tmp/flutter.tar.xz \
-      "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz" \
- && echo "$FLUTTER_SHA256  /tmp/flutter.tar.xz" | sha256sum -c - \
- && tar -xJf /tmp/flutter.tar.xz -C /opt/flutter --strip-components=1 \
- && rm /tmp/flutter.tar.xz \
- && flutter config --no-analytics >/dev/null \
+# Como root porque o cache do Docker pertence a ele.
+USER root
+# O download (1,6 GB) fica em um cache do Docker: se for interrompido, continua
+# de onde parou na próxima execução.
+RUN --mount=type=cache,target=/downloads \
+    f="/downloads/flutter-${FLUTTER_VERSION}.tar.xz" \
+ && if ! echo "$FLUTTER_SHA256  $f" | sha256sum -c --status - 2>/dev/null; then \
+      curl -fSL --no-progress-meter --retry 10 --retry-delay 3 --retry-all-errors -C - -o "$f" \
+        "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz"; \
+    fi \
+ && { echo "$FLUTTER_SHA256  $f" | sha256sum -c - || { rm -f "$f"; exit 1; }; } \
+ && tar -xJf "$f" -C /opt/flutter --strip-components=1 \
+ && chown -R builder:builder /opt/flutter \
+ && rm -f "$f"
+USER builder
+RUN flutter config --no-analytics >/dev/null \
  && flutter precache --android
+
+# O Google publica a API 37 como "android-37.0", mas o Android Gradle Plugin 9.0.1
+# procura "android-37" (pedido pelo app e por alguns plugins). Registra a mesma
+# plataforma com os dois nomes. Remova quando o AGP do projeto aceitar o novo.
+RUN cd "$ANDROID_HOME/platforms" \
+ && cp -a "$ANDROID_PLATFORM" android-37 \
+ && sed -i 's/^AndroidVersion.ApiLevel=37\.0$/AndroidVersion.ApiLevel=37/' android-37/source.properties \
+ && sed -i -e 's/platforms;android-37\.0/platforms;android-37/' \
+           -e 's#<api-level>37\.0</api-level>#<api-level>37</api-level>#' android-37/package.xml \
+ && grep -q '^AndroidVersion.ApiLevel=37$' android-37/source.properties \
+ && grep -q '<api-level>37</api-level>' android-37/package.xml
+
+# Pedidos pelo Gradle e pelos plugins; aqui evitam um download a cada build.
+RUN sdkmanager --install "platforms;android-36" "build-tools;36.0.0" >/dev/null
+
+# Rust: plugins de área de transferência (super_native_extensions e
+# irondash_engine_context) compilam código nativo. A versão e a lista de alvos vêm
+# do rust-toolchain.toml deles; se faltar um alvo, ele é baixado a cada build.
+ARG RUSTUP_VERSION=1.29.4
+ARG RUSTUP_SHA256=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13
+ARG RUST_VERSION=1.97.1
+USER root
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends gcc libc6-dev \
+ && rm -rf /var/lib/apt/lists/* \
+ && install -d -o builder -g builder /opt/rust
+USER builder
+RUN curl -fsSL -o /tmp/rustup-init \
+      "https://static.rust-lang.org/rustup/archive/${RUSTUP_VERSION}/x86_64-unknown-linux-gnu/rustup-init" \
+ && echo "$RUSTUP_SHA256  /tmp/rustup-init" | sha256sum -c - \
+ && chmod +x /tmp/rustup-init \
+ && export RUSTUP_HOME=/opt/rust/rustup CARGO_HOME=/opt/rust/cargo \
+ && /tmp/rustup-init -y --no-modify-path --profile minimal \
+      --default-toolchain "$RUST_VERSION" \
+ && rm /tmp/rustup-init \
+ && /opt/rust/cargo/bin/rustup target add \
+      armv7-linux-androideabi aarch64-linux-android i686-linux-android x86_64-linux-android \
+      aarch64-unknown-linux-gnu aarch64-pc-windows-msvc x86_64-pc-windows-msvc \
+      aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios \
+      aarch64-apple-darwin x86_64-apple-darwin
+ENV PATH=/opt/rust/cargo/bin:$PATH
+
+# Usados por plugins com compileSdk mais antigo.
+RUN sdkmanager --install "platforms;android-34" "platforms;android-35" >/dev/null
 
 # Criados aqui para que o volume montado em /home/builder herde o dono certo.
 RUN mkdir -p "$GRADLE_USER_HOME" "$PUB_CACHE" "$HOME/.android"

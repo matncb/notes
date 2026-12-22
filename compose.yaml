@@ -21,3 +21,9 @@ services:
       - home:/home/builder
 volumes:
   home:
+networks:
+  default:
+    driver_opts:
+      # Em redes com MTU menor que 1500 (comum no WSL e em VPNs), o valor padrão
+      # do Docker derruba conexões longas, como as do git. 1280 funciona em todas.
+      com.docker.network.driver.mtu: "1280"

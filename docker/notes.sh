@@ -20,6 +20,8 @@ configure_gradle() {
   if ((heap < 2048)); then heap=2048; fi
   if ((heap > 8192)); then heap=8192; fi
   mkdir -p "$GRADLE_USER_HOME"
+  # O Flutter não repassa RUSTUP_HOME aos plugins, que procuram em ~/.rustup.
+  ln -sfn /opt/rust/rustup "$HOME/.rustup"
   cat > "$GRADLE_USER_HOME/gradle.properties" <<P
 org.gradle.java.home=$JAVA_HOME
 org.gradle.jvmargs=-Xmx${heap}m -XX:MaxMetaspaceSize=1g -XX:ReservedCodeCacheSize=512m
