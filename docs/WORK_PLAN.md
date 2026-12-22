@@ -62,7 +62,7 @@ Use estes números como ponto de partida e atualize-os ao fim de cada fase. Não
 
 ### Ambiente de execução
 
-- Máquina com WSL 2, 12 núcleos e cerca de 8 GB de RAM. **Não rode ao mesmo tempo** o emulador e uma compilação, nem duas compilações.
+- Máquina com 12 núcleos e 16 GB de RAM, dos quais o WSL 2 enxerga só uma parte (8 GB por padrão). Veja quanto há com `free -g` antes de começar. Nunca rode duas compilações ao mesmo tempo. Com menos de 11 GB no total, também não rode o emulador junto com uma compilação.
 - O emulador pode usar aceleração dentro do Docker. Já testado com `--device /dev/kvm --group-add $(stat -c %g /dev/kvm)`. Em máquinas sem `/dev/kvm`, os demais comandos devem continuar funcionando.
 - Uma compilação leva cerca de 5 minutos e os testes, 2. Rode tarefas longas em segundo plano, com limite de tempo e saída em arquivo.
 - Cada `make apk` cria um arquivo de 200 MB em `dist/`. Mantenha só `notes-release.apk` e o APK da última fase concluída.
