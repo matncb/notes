@@ -54,14 +54,22 @@ Exige Android 11 ou mais recente, com computador e aparelho na mesma rede.
    make install DEVICE=192.168.0.10:37000
    ```
 
-## Assinatura: faça backup da chave
+## Chave de assinatura
 
 O Android só atualiza um app se o novo APK tiver a mesma assinatura. O primeiro `make apk` cria uma chave própria em dois arquivos, ambos ignorados pelo git:
 
 - `android/notes-release.jks`: a chave;
 - `android/key.properties`: a senha dela.
 
-Sem eles, a única forma de instalar uma nova versão é desinstalar o app, **o que pode apagar as notas**. Rode `make backup-key` e guarde o arquivo gerado em local seguro. Nunca o publique.
+Os builds seguintes usam esses arquivos automaticamente. Enquanto a pasta do projeto existir, não há nada a fazer.
+
+| Situação | Precisa da cópia da chave? |
+|---|---|
+| Testando o app, sem notas importantes | Não. Se a chave se perder, desinstale e instale de novo. |
+| Usando o app com notas de verdade | Sim. Sem a chave, atualizar exige desinstalar, **o que pode apagar as notas**. |
+| Compilando em mais de um computador | Sim, para que todos gerem APKs com a mesma assinatura. |
+
+Para fazer a cópia, rode `make backup-key` uma vez e guarde `~/notes-key-backup.tar.gz` fora do computador. Nunca o publique. A cópia contém a chave, não as notas.
 
 Para compilar em outra máquina com a mesma assinatura, extraia o backup na raiz do projeto **antes** do primeiro `make apk`:
 

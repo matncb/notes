@@ -26,7 +26,7 @@ make apk
 
 O resultado é `dist/notes-release.apk`, o arquivo de instalação do Android. A primeira execução baixa vários GB e é demorada; as seguintes usam o cache.
 
-Depois do primeiro build, [faça o backup da chave de assinatura](#chave-de-assinatura).
+Antes de usar o app com notas que você não quer perder, [guarde uma cópia da chave de assinatura](#chave-de-assinatura).
 
 ## Instalar no celular ou tablet
 
@@ -55,9 +55,11 @@ O computador instala o app direto no aparelho, sem cabo. É prático para quem i
 
 ## Chave de assinatura
 
-Todo APK é assinado com uma chave, e o Android só atualiza um app se a nova versão tiver a mesma assinatura. O primeiro `make apk` cria uma chave sua, que fica apenas no seu computador e fora do git.
+Todo APK é assinado com uma chave, e o Android só atualiza um app se a nova versão tiver a mesma assinatura. O primeiro `make apk` cria uma chave sua, que fica apenas no seu computador e fora do git. Os próximos builds a usam automaticamente: nada pede a chave nem a senha.
 
-Se você a perder, só conseguirá instalar uma nova versão depois de desinstalar o app, **o que pode apagar as notas**. Por isso, faça uma cópia:
+**Só está testando o app?** Pode ignorar esta seção. Se a chave se perder, basta desinstalar o app e instalar de novo.
+
+**Tem notas que quer manter?** Guarde uma cópia da chave. Sem ela, se o computador quebrar ou a pasta do projeto for apagada, você só conseguirá instalar uma nova versão depois de desinstalar o app, o que pode apagar as notas. Basta fazer uma vez:
 
 ```bash
 make backup-key
