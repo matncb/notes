@@ -112,6 +112,15 @@ ENV PATH=/opt/rust/cargo/bin:$PATH
 # Usados por plugins com compileSdk mais antigo.
 RUN sdkmanager --install "platforms;android-34" "platforms;android-35" >/dev/null
 
+# Bibliotecas gráficas do Linux: os testes compilam os plugins nativos para a
+# própria máquina. Servem também para gerar o app Linux e abri-lo sem tela (xvfb).
+USER root
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      pkg-config clang lld llvm cmake ninja-build libgtk-3-dev libsecret-1-dev xvfb \
+ && rm -rf /var/lib/apt/lists/*
+USER builder
+
 # Criados aqui para que o volume montado em /home/builder herde o dono certo.
 RUN mkdir -p "$GRADLE_USER_HOME" "$PUB_CACHE" "$HOME/.android"
 

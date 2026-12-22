@@ -97,8 +97,8 @@ case $cmd in
     connect logs
     pid=$(adb -s "$DEVICE" shell pidof "$APP_ID") || die "O aplicativo não está aberto no aparelho."
     adb -s "$DEVICE" logcat --pid="$pid" ;;
-  test) flutter pub get --enforce-lockfile; flutter test "${@:-test/}" ;;
-  analyze) flutter pub get --enforce-lockfile; flutter analyze --no-fatal-infos --no-fatal-warnings ;;
+  test) configure_gradle; flutter pub get --enforce-lockfile; flutter test "${@:-test/}" ;;
+  analyze) flutter pub get --enforce-lockfile; flutter analyze --no-fatal-infos --no-fatal-warnings lib test ;;
   doctor) flutter doctor -v ;;
   clean) flutter clean ;;
   shell) configure_gradle; exec bash ;;
